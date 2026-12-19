@@ -1,6 +1,0 @@
-{
-  global:
-    Java_com_music_lyon_recognition_VibraSignature_*;
-  local:
-    *;
-};
