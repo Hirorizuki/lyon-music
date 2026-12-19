@@ -19,7 +19,7 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: alphav2
 
       - name: Extract Version Info
         id: version_info
@@ -73,7 +73,7 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: alphav2
           submodules: recursive
 
       - name: Set up JDK 21
@@ -116,18 +116,19 @@ jobs:
 
       - name: Sign APK
         id: sign_apk
+        uses: ilharp/sign-android-release@v2.0.0
+        with:
+          releaseDir: ${{ matrix.releaseDir }}
+          signingKey: ${{ secrets.KEYSTORE }}
+          keyAlias: ${{ secrets.KEY_ALIAS }}
+          keyStorePassword: ${{ secrets.KEYSTORE_PASSWORD }}
+          keyPassword: ${{ secrets.KEY_PASSWORD }}
+          buildToolsVersion: 35.0.0
+
+      - name: Stage Artifact
         run: |
-          APK_IN=$(find "${{ matrix.releaseDir }}" -name "*.apk" | head -n 1)
-          APK_OUT="staged_artifact/${{ matrix.artifactFile }}"
           mkdir -p staged_artifact
-          /usr/local/lib/android/sdk/build-tools/35.0.0/apksigner sign \
-            --ks ~/.android/debug.keystore \
-            --ks-pass pass:android \
-            --ks-key-alias androiddebugkey \
-            --key-pass pass:android \
-            --out "$APK_OUT" \
-            "$APK_IN"
-          echo "signedFile=$APK_OUT" >> $GITHUB_OUTPUT
+          cp "${{ steps.sign_apk.outputs.signedFile }}" staged_artifact/${{ matrix.artifactFile }}
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
@@ -145,7 +146,7 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: alphav2
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -181,7 +182,7 @@ jobs:
               )
               if betamd_files:
                   changelog_file = betamd_files[-1]
-
+          
           features = []
           fixes = []
           description = None
@@ -196,7 +197,7 @@ jobs:
                       break
               if found:
                   break
-
+          
           if os.path.exists(changelog_file):
               with open(changelog_file, 'r', encoding='utf-8') as f:
                   for line in f:
@@ -215,7 +216,7 @@ jobs:
                               features.append(clean_line)
           else:
               features.append("Bug fixes and performance improvements.")
-
+              
           if not description:
               summary_items = []
               for feat in features[:3]:
@@ -227,7 +228,7 @@ jobs:
                   if val:
                       val = val[0].lower() + val[1:]
                   summary_items.append(val)
-
+              
               if summary_items:
                   desc_text = "brings " + ", ".join(summary_items)
                   if len(features) > 3:
@@ -239,7 +240,7 @@ jobs:
                   description = f"LYON MUSIC b{version_name} {desc_text}"
               else:
                   description = f"LYON MUSIC b{version_name} brings new updates, features, and bug fixes."
-
+                  
           changelog_sections = []
           if features:
               changelog_sections.append({
@@ -251,14 +252,15 @@ jobs:
                   "title": "Fixes & Improvements",
                   "items": fixes
               })
-
+              
+              
           data = {
               "version": version_name,
               "description": description,
               "image": image_url,
               "changelog": changelog_sections
           }
-
+          
           with open("release_assets/changelog.json", "w", encoding="utf-8") as f:
               json.dump(data, f, indent=2)
 
@@ -278,9 +280,9 @@ jobs:
           else
             echo "Release b$VERSION_NAME" > release_notes.txt
           fi
-
+          
           gh release create "b$VERSION_NAME" release_assets/* \
             --title "LYON-GITHUB-DROID b$VERSION_NAME" \
             --notes-file release_notes.txt \
             --prerelease \
-            --target main
+            --target alphav2
