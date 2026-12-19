@@ -1,4 +1,4 @@
-name: Beta Release Build
+  name: Beta Release Build
 
 on:
   workflow_dispatch:
@@ -114,16 +114,21 @@ jobs:
           LYON_GITHUB_CLIENT_SECRET: ${{ secrets.LYON_GITHUB_CLIENT_SECRET }}
         run: ./gradlew ${{ matrix.task }} -PbetaVersionName="b${{ needs.check_version.outputs.version_name }}" --no-configuration-cache --console=plain --warning-mode summary -x lint --max-workers=4
 
-      - name: Sign APK
-        id: sign_apk
-        uses: ilharp/sign-android-release@v2.0.0
-        with:
-          releaseDir: ${{ matrix.releaseDir }}
-          signingKey: ${{ secrets.KEYSTORE }}
-          keyAlias: ${{ secrets.KEY_ALIAS }}
-          keyStorePassword: ${{ secrets.KEYSTORE_PASSWORD }}
-          keyPassword: ${{ secrets.KEY_PASSWORD }}
-          buildToolsVersion: 35.0.0
+     - name: Sign APK
+     id: sign_apk
+     run: |
+       APK_IN=$(find "${{ matrix.releaseDir }}" -name "*.apk" | head -n 1)
+       APK_OUT="staged_artifact/${{ matrix.artifactFile }}"
+       mkdir -p staged_artifact
+       /usr/local/lib/android/sdk/build-tools/35.0.0/apksigner sign \
+         --ks ~/.android/debug.keystore \
+         --ks-pass pass:android \
+         --ks-key-alias androiddebugkey \
+         --key-pass pass:android \
+         --out "$APK_OUT" \
+         "$APK_IN"
+       echo "signedFile=$APK_OUT" >> $GITHUB_OUTPUT
+
 
       - name: Stage Artifact
         run: |
