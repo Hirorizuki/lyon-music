@@ -6,14 +6,10 @@
 package com.music.lyon.ui.theme
 
 import android.graphics.Bitmap
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
@@ -21,7 +17,6 @@ import androidx.compose.runtime.saveable.SaverScope
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalContext
 import androidx.palette.graphics.Palette
 import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
@@ -33,7 +28,8 @@ import com.music.lyon.constants.SelectedFontKey
 import com.music.lyon.constants.AppFont
 import com.music.lyon.utils.rememberPreference
 
-val DefaultThemeColor = Color(0xFFED5564)
+// Spotify-inspired accent (green). Used as default seed when no custom theme color is set.
+val DefaultThemeColor = Color(0xFF1DB954)
 
 @Composable
 fun lyonmusicTheme(
@@ -42,7 +38,6 @@ fun lyonmusicTheme(
     themeColor: Color = DefaultThemeColor,
     content: @Composable () -> Unit,
 ) {
-    val context = LocalContext.current
     val selectedFontValue by rememberPreference(SelectedFontKey, AppFont.POPPINS.value)
     val brandFont = rememberSelectedBrandFont(selectedFontValue)
 
@@ -50,23 +45,14 @@ fun lyonmusicTheme(
         getTypography(brandFont = brandFont, plainFont = brandFont)
     }
 
-
-    // Determine if system dynamic colors should be used (Android S+ and default theme color)
-    val useSystemDynamicColor = (themeColor == DefaultThemeColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
-
-    // Select the appropriate color scheme generation method
-    val baseColorScheme = if (useSystemDynamicColor) {
-        // Use standard Material 3 dynamic color functions for system wallpaper colors
-        if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-    } else {
-        // Use materialKolor only when a specific seed color is provided
-        rememberDynamicColorScheme(
-            seedColor = themeColor, // themeColor is guaranteed non-default here
-            isDark = darkTheme,
-            specVersion = ColorSpec.SpecVersion.SPEC_2025,
-            style = if (themeColor.toArgb() == 0xFF000000.toInt()) PaletteStyle.Monochrome else PaletteStyle.TonalSpot
-        )
-    }
+    // Always seed from themeColor (default is Spotify green). System wallpaper dynamic
+    // colors are intentionally not used so the app keeps a consistent dark + green look.
+    val baseColorScheme = rememberDynamicColorScheme(
+        seedColor = themeColor,
+        isDark = darkTheme,
+        specVersion = ColorSpec.SpecVersion.SPEC_2025,
+        style = if (themeColor.toArgb() == 0xFF000000.toInt()) PaletteStyle.Monochrome else PaletteStyle.TonalSpot
+    )
 
     // Apply pureBlack modification if needed, similar to original logic
     val colorScheme = remember(baseColorScheme, pureBlack, darkTheme) {
@@ -114,7 +100,13 @@ fun Bitmap.extractGradientColors(): List<Color> {
 fun ColorScheme.pureBlack(apply: Boolean) =
     if (apply) copy(
         surface = Color.Black,
-        background = Color.Black
+        background = Color.Black,
+        surfaceContainer = Color(0xFF121212),
+        surfaceContainerLow = Color(0xFF121212),
+        surfaceContainerHigh = Color(0xFF181818),
+        surfaceContainerHighest = Color(0xFF282828),
+        surfaceContainerLowest = Color.Black,
+        surfaceVariant = Color(0xFF282828),
     ) else this
 
 val ColorSaver = object : Saver<Color, Int> {

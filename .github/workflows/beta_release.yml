@@ -19,7 +19,7 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: alphav2
 
       - name: Extract Version Info
         id: version_info
@@ -73,7 +73,7 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: alphav2
           submodules: recursive
 
       - name: Set up JDK 21
@@ -146,7 +146,7 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: alphav2
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -285,4 +285,4 @@ jobs:
             --title "LYON-GITHUB-DROID b$VERSION_NAME" \
             --notes-file release_notes.txt \
             --prerelease \
-            --target main
+            --target alphav2

@@ -67,6 +67,7 @@ import com.music.lyon.db.entities.LyricsEntity
 import com.music.lyon.db.entities.SongEntity
 import com.music.lyon.models.MediaMetadata
 import com.music.lyon.ui.component.DefaultDialog
+import com.music.lyon.ui.component.EnumDialog
 import com.music.lyon.ui.component.ListDialog
 import com.music.lyon.ui.component.Material3MenuGroup
 import com.music.lyon.ui.component.Material3MenuItemData
@@ -84,6 +85,7 @@ import com.music.lyon.constants.LyricsRomanizeKey
 import com.music.lyon.constants.OpenRouterBaseUrlKey
 import com.music.lyon.constants.OpenRouterModelKey
 import com.music.lyon.constants.DeeplFormalityKey
+import com.music.lyon.constants.LanguageCodeToName
 import com.music.lyon.lyrics.LyricsTranslationHelper
 import com.music.lyon.utils.rememberPreference
 import androidx.compose.runtime.collectAsState
@@ -104,12 +106,12 @@ fun LyricsMenu(
     val openRouterApiKey by rememberPreference(OpenRouterApiKey, "")
     val deeplApiKey by rememberPreference(DeeplApiKey, "")
     val aiProvider by rememberPreference(AiProviderKey, "OpenRouter")
-    val translateLanguage by rememberPreference(TranslateLanguageKey, "en")
+    var translateLanguage by rememberPreference(TranslateLanguageKey, "id")
     val translateMode by rememberPreference(TranslateModeKey, "Literal")
     val openRouterBaseUrl by rememberPreference(OpenRouterBaseUrlKey, "https://openrouter.ai/api/v1/chat/completions")
     val openRouterModel by rememberPreference(OpenRouterModelKey, "google/gemini-2.5-flash-lite")
     val deeplFormality by rememberPreference(DeeplFormalityKey, "default")
-    val translateLyricsEnabled by rememberPreference(TranslateLyricsKey, defaultValue = false)
+    var translateLyricsEnabled by rememberPreference(TranslateLyricsKey, defaultValue = false)
 
     val hasApiKey = if (aiProvider == "DeepL") deeplApiKey.isNotBlank() else openRouterApiKey.isNotBlank()
 
@@ -117,8 +119,61 @@ fun LyricsMenu(
     // correctly across menu open/close cycles and avoids the lyricsProvider() race condition.
     val hasTranslations by LyricsTranslationHelper.hasActiveTranslations.collectAsState()
 
+    // Spotify-style language picker: "off" + curated languages (aligned with common Spotify set)
+    val translateLanguageOptions = remember {
+        listOf(
+            "off",
+            "id",   // Indonesia
+            "de",   // Jerman
+            "pt",   // Portugis
+            "fr",   // Prancis
+            "ru",   // Rusia
+            "es",   // Spanyol
+            "fil",  // Tagalog / Filipino
+            "tr",   // Turki
+            "en",
+            "ja",
+            "ko",
+            "zh-CN",
+            "hi",
+            "ar",
+        )
+    }
+
+    var showLanguageDialog by rememberSaveable { mutableStateOf(false) }
+
     var showEditDialog by rememberSaveable {
         mutableStateOf(false)
+    }
+
+    if (showLanguageDialog) {
+        EnumDialog(
+            onDismiss = { showLanguageDialog = false },
+            onSelect = { selected ->
+                if (selected == "off") {
+                    translateLyricsEnabled = false
+                    lyricsProvider()?.let { lyrics ->
+                        val clearedLyrics = LyricsTranslationHelper.clearTranslations(lyrics)
+                        database.query { upsert(clearedLyrics) }
+                        LyricsTranslationHelper.triggerClearTranslations()
+                    }
+                } else {
+                    translateLanguage = selected
+                    translateLyricsEnabled = true
+                    LyricsTranslationHelper.triggerManualTranslation()
+                }
+                showLanguageDialog = false
+            },
+            title = stringResource(R.string.ai_target_language),
+            current = if (!translateLyricsEnabled || !hasTranslations) "off" else translateLanguage,
+            values = translateLanguageOptions,
+            valueText = { code ->
+                when (code) {
+                    "off" -> "Nonaktif"
+                    else -> LanguageCodeToName[code] ?: code
+                }
+            },
+        )
     }
 
     if (showEditDialog) {
@@ -452,7 +507,33 @@ fun LyricsMenu(
             Material3MenuGroup(
                 expressive = true,
                 items = buildList {
-                    // Add "Translate with AI" option if AI translation is enabled and API key is configured
+                    // Spotify-style: pick target language (or Nonaktif) directly from lyrics menu
+                    if (hasApiKey) {
+                        add(
+                            Material3MenuItemData(
+                                title = { Text(stringResource(R.string.ai_target_language)) },
+                                icon = {
+                                    Icon(
+                                        painter = painterResource(R.drawable.translate),
+                                        contentDescription = null,
+                                    )
+                                },
+                                onClick = { showLanguageDialog = true },
+                                trailingContent = {
+                                    Text(
+                                        text = when {
+                                            !translateLyricsEnabled -> "Nonaktif"
+                                            else -> LanguageCodeToName[translateLanguage] ?: translateLanguage
+                                        },
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                },
+                            )
+                        )
+                    }
+
+                    // Toggle active translation on current track
                     if (hasApiKey && translateLyricsEnabled) {
                         add(
                             Material3MenuItemData(

@@ -248,13 +248,10 @@ fun AboutScreen(
                     onClick = { uriHandler.safeOpenUri(context, "https://github.com/Hirorizuki/lyon-music") },
                     isExternalLink = true
                 ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.info),
-                    title = { Text("Based on Vivi Music") },
-                    description = { Text("Original project by Vividh P Ashokan (GPL-3.0)") },
-                    onClick = { uriHandler.safeOpenUri(context, "https://github.com/vivizzz007/vivi-music") },
-                    isExternalLink = true
-                )
+                // CREDIT (kept in source, hidden from UI per product request):
+                // Based on Vivi Music — Original project by Vividh P Ashokan (GPL-3.0)
+                // https://github.com/vivizzz007/vivi-music
+                // Material3SettingsItem for "Based on Vivi Music" intentionally omitted from UI.
             )
         )
 //        Spacer(modifier = Modifier.height(10.dp))
