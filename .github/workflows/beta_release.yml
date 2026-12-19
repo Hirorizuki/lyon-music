@@ -129,11 +129,6 @@ jobs:
             "$APK_IN"
           echo "signedFile=$APK_OUT" >> $GITHUB_OUTPUT
 
-      - name: Stage Artifact
-        run: |
-          mkdir -p staged_artifact
-          cp "${{ steps.sign_apk.outputs.signedFile }}" staged_artifact/${{ matrix.artifactFile }}
-
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
