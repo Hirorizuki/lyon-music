@@ -19,7 +19,7 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: alphav2
 
       - name: Extract Version Info
         id: version_info
@@ -73,7 +73,7 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: alphav2
           submodules: recursive
 
       - name: Set up JDK 21
@@ -116,19 +116,18 @@ jobs:
 
       - name: Sign APK
         id: sign_apk
-        uses: ilharp/sign-android-release@v2.0.0
-        with:
-          releaseDir: ${{ matrix.releaseDir }}
-          signingKey: ${{ secrets.KEYSTORE }}
-          keyAlias: ${{ secrets.KEY_ALIAS }}
-          keyStorePassword: ${{ secrets.KEYSTORE_PASSWORD }}
-          keyPassword: ${{ secrets.KEY_PASSWORD }}
-          buildToolsVersion: 35.0.0
-
-      - name: Stage Artifact
         run: |
+          APK_IN=$(find "${{ matrix.releaseDir }}" -name "*.apk" | head -n 1)
+          APK_OUT="staged_artifact/${{ matrix.artifactFile }}"
           mkdir -p staged_artifact
-          cp "${{ steps.sign_apk.outputs.signedFile }}" staged_artifact/${{ matrix.artifactFile }}
+          /usr/local/lib/android/sdk/build-tools/35.0.0/apksigner sign \
+            --ks ~/.android/debug.keystore \
+            --ks-pass pass:android \
+            --ks-key-alias androiddebugkey \
+            --key-pass pass:android \
+            --out "$APK_OUT" \
+            "$APK_IN"
+          echo "signedFile=$APK_OUT" >> $GITHUB_OUTPUT
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
@@ -146,7 +145,7 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: alphav2
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -186,13 +185,13 @@ jobs:
           features = []
           fixes = []
           description = None
-          image_url = "https://raw.githubusercontent.com/Hirorizuki/lyon-music/main/assets/bannerofficial.png"
+          image_url = "https://raw.githubusercontent.com/Hirorizuki/lyon-music/alphav2/assets/bannerofficial.png"
           for ext in ["png", "jpg"]:
               found = False
               for prefix in ["b", "v", ""]:
                   potential_file = f"NEW-UI/update/{prefix}{version_name}.{ext}"
                   if os.path.exists(potential_file):
-                      image_url = f"https://raw.githubusercontent.com/Hirorizuki/lyon-music/main/NEW-UI/update/{prefix}{version_name}.{ext}"
+                      image_url = f"https://raw.githubusercontent.com/Hirorizuki/lyon-music/alphav2/NEW-UI/update/{prefix}{version_name}.{ext}"
                       found = True
                       break
               if found:
@@ -253,7 +252,6 @@ jobs:
                   "items": fixes
               })
               
-              
           data = {
               "version": version_name,
               "description": description,
@@ -285,4 +283,4 @@ jobs:
             --title "LYON-GITHUB-DROID b$VERSION_NAME" \
             --notes-file release_notes.txt \
             --prerelease \
-            --target main
+            --target alphav2
