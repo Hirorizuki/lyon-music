@@ -31,6 +31,8 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -190,7 +192,7 @@ fun LyricsBottomSheet(
                     }
                     IconButton(onClick = { showLangSheet = true }) {
                         Icon(
-                            painter = painterResource(R.drawable.translate),
+                            imageVector = Icons.Outlined.Translate,
                             contentDescription = "Translate",
                             tint = if (translateEnabled) contentColor else contentColor.copy(alpha = 0.55f)
                         )
@@ -274,7 +276,7 @@ private fun BoxScope.SpotifyLyricsPeekCard(
                     )
                 }
                 Icon(
-                    painter = painterResource(R.drawable.translate),
+                    imageVector = Icons.Outlined.Translate,
                     contentDescription = "Translate",
                     tint = contentColor.copy(alpha = if (translateEnabled) 0.95f else 0.55f),
                     modifier = Modifier
