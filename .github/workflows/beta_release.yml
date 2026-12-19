@@ -114,26 +114,20 @@ jobs:
           LYON_GITHUB_CLIENT_SECRET: ${{ secrets.LYON_GITHUB_CLIENT_SECRET }}
         run: ./gradlew ${{ matrix.task }} -PbetaVersionName="b${{ needs.check_version.outputs.version_name }}" --no-configuration-cache --console=plain --warning-mode summary -x lint --max-workers=4
 
-     - name: Sign APK
-     id: sign_apk
-     run: |
-       APK_IN=$(find "${{ matrix.releaseDir }}" -name "*.apk" | head -n 1)
-       APK_OUT="staged_artifact/${{ matrix.artifactFile }}"
-       mkdir -p staged_artifact
-       /usr/local/lib/android/sdk/build-tools/35.0.0/apksigner sign \
-         --ks ~/.android/debug.keystore \
-         --ks-pass pass:android \
-         --ks-key-alias androiddebugkey \
-         --key-pass pass:android \
-         --out "$APK_OUT" \
-         "$APK_IN"
-       echo "signedFile=$APK_OUT" >> $GITHUB_OUTPUT
-
-
-      - name: Stage Artifact
+      - name: Sign APK
+        id: sign_apk
         run: |
+          APK_IN=$(find "${{ matrix.releaseDir }}" -name "*.apk" | head -n 1)
+          APK_OUT="staged_artifact/${{ matrix.artifactFile }}"
           mkdir -p staged_artifact
-          cp "${{ steps.sign_apk.outputs.signedFile }}" staged_artifact/${{ matrix.artifactFile }}
+          /usr/local/lib/android/sdk/build-tools/35.0.0/apksigner sign \
+            --ks ~/.android/debug.keystore \
+            --ks-pass pass:android \
+            --ks-key-alias androiddebugkey \
+            --key-pass pass:android \
+            --out "$APK_OUT" \
+            "$APK_IN"
+          echo "signedFile=$APK_OUT" >> $GITHUB_OUTPUT
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
@@ -187,7 +181,7 @@ jobs:
               )
               if betamd_files:
                   changelog_file = betamd_files[-1]
-          
+
           features = []
           fixes = []
           description = None
@@ -202,7 +196,7 @@ jobs:
                       break
               if found:
                   break
-          
+
           if os.path.exists(changelog_file):
               with open(changelog_file, 'r', encoding='utf-8') as f:
                   for line in f:
@@ -221,7 +215,7 @@ jobs:
                               features.append(clean_line)
           else:
               features.append("Bug fixes and performance improvements.")
-              
+
           if not description:
               summary_items = []
               for feat in features[:3]:
@@ -233,7 +227,7 @@ jobs:
                   if val:
                       val = val[0].lower() + val[1:]
                   summary_items.append(val)
-              
+
               if summary_items:
                   desc_text = "brings " + ", ".join(summary_items)
                   if len(features) > 3:
@@ -245,7 +239,7 @@ jobs:
                   description = f"LYON MUSIC b{version_name} {desc_text}"
               else:
                   description = f"LYON MUSIC b{version_name} brings new updates, features, and bug fixes."
-                  
+
           changelog_sections = []
           if features:
               changelog_sections.append({
@@ -257,15 +251,14 @@ jobs:
                   "title": "Fixes & Improvements",
                   "items": fixes
               })
-              
-              
+
           data = {
               "version": version_name,
               "description": description,
               "image": image_url,
               "changelog": changelog_sections
           }
-          
+
           with open("release_assets/changelog.json", "w", encoding="utf-8") as f:
               json.dump(data, f, indent=2)
 
@@ -285,7 +278,7 @@ jobs:
           else
             echo "Release b$VERSION_NAME" > release_notes.txt
           fi
-          
+
           gh release create "b$VERSION_NAME" release_assets/* \
             --title "LYON-GITHUB-DROID b$VERSION_NAME" \
             --notes-file release_notes.txt \
