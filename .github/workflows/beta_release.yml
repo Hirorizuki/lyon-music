@@ -1,4 +1,4 @@
-  name: Beta Release Build
+name: Beta Release Build
 
 on:
   workflow_dispatch:
