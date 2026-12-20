@@ -44,6 +44,8 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
@@ -869,13 +871,14 @@ class ListenTogetherClient @Inject constructor(
                     log(LogLevel.INFO, "Join request received", "User: ${payload.username}")
                     
                     // Check if auto-approval is enabled
-                    val autoApprovalEnabled = context.dataStore.get(ListenTogetherAutoApprovalKey, false)
+                    val autoApprovalEnabled = runBlocking { context.dataStore.data.first()[ListenTogetherAutoApprovalKey] } ?: false
                     
                     if (_role.value == RoomRole.HOST) {
                         if (autoApprovalEnabled) {
                             // Automatically approve the join request
                             log(LogLevel.INFO, "Auto-approving join request", "User: ${payload.username}")
                             approveJoin(payload.userId)
+                            _pendingJoinRequests.value = _pendingJoinRequests.value.filter { it.userId != payload.userId }
                         } else {
                             // Notify host with Approve/Reject actions
                             if (ActivityCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {

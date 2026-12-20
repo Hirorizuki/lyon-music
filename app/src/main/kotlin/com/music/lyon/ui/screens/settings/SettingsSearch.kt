@@ -248,6 +248,5 @@ internal val settingsSearchItems: List<SettingSearchItem> = listOf(
     SettingSearchItem(R.string.installed_date_title, R.string.about, "settings/about", R.drawable.info),
     SettingSearchItem(R.string.version_code, R.string.about, "settings/about", R.drawable.info),
     SettingSearchItem(R.string.relaunch_setup_wizard, R.string.about, "settings/about", R.drawable.info),
-    SettingSearchItem(R.string.license, R.string.about, "settings/about", R.drawable.info),
     SettingSearchItem(R.string.github_stars, R.string.about, "settings/about", R.drawable.info),
 )

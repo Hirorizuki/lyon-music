@@ -51,6 +51,3 @@ val BottomSheetSoftAnimationSpec = spring<Dp>(
     dampingRatio = Spring.DampingRatioNoBouncy,
     stiffness = Spring.StiffnessLow
 )
-
-/** Collapsed height for Spotify-style lyrics peek card above system bars. */
-val LyricsPeekHeight = 132.dp

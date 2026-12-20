@@ -247,7 +247,7 @@ fun AboutScreen(
                     },
                     onClick = { uriHandler.safeOpenUri(context, "https://github.com/Hirorizuki/lyon-music") },
                     isExternalLink = true
-                ),
+                )
             )
         )
 //        Spacer(modifier = Modifier.height(10.dp))
@@ -293,13 +293,6 @@ fun AboutScreen(
                     onClick = {
                         onSetupCompletedChange(false)
                     }
-                ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.license_lyon),
-                    title = { Text(stringResource(R.string.license)) },
-                    searchKey = R.string.license,
-                    onClick = { uriHandler.safeOpenUri(context, "https://github.com/Hirorizuki/lyon-music/blob/main/LICENSE") },
-                    isExternalLink = true
                 ),
             )
         )

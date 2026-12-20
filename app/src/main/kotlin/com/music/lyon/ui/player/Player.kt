@@ -237,7 +237,6 @@ import com.music.lyon.constants.PlayerButtonsStyleKey
 import com.music.lyon.constants.PlayerHorizontalPadding
 import com.music.lyon.constants.QueueEditLockKey
 import com.music.lyon.constants.QueuePeekHeight
-import com.music.lyon.constants.LyricsPeekHeight
 import com.music.lyon.constants.SliderStyle
 import com.music.lyon.constants.SliderStyleKey
 import com.music.lyon.constants.SquigglySliderKey
@@ -1055,27 +1054,6 @@ fun BottomSheetPlayer(
         collapsedBound = if (useNewPlayerDesign) dismissedBound + 1.dp else 0.dp,
         initialAnchor = if (useNewPlayerDesign) 1 else 0
     )
-
-    // Lyrics peek sits above the queue peek so both collapsed cards do not fully overlap
-    val lyricsDismissedBound =
-        QueuePeekHeight + LyricsPeekHeight + WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
-    val lyricsSheetState = rememberBottomSheetState(
-        dismissedBound = if (useNewPlayerDesign) lyricsDismissedBound else 0.dp,
-        expandedBound = state.expandedBound,
-        collapsedBound = if (useNewPlayerDesign) lyricsDismissedBound else 0.dp,
-        initialAnchor = if (useNewPlayerDesign) 1 else 0
-    )
-
-    LaunchedEffect(lyricsSheetState.isExpanded) {
-        if (lyricsSheetState.isExpanded && queueSheetState.isExpanded) {
-            queueSheetState.collapseSoft()
-        }
-    }
-    LaunchedEffect(queueSheetState.isExpanded) {
-        if (queueSheetState.isExpanded && lyricsSheetState.isExpanded) {
-            lyricsSheetState.collapseSoft()
-        }
-    }
 
     val isCanvasActive = useNewPlayerDesign && spotifyCanvasUrl != null
     var showCanvasControls by rememberSaveable(mediaMetadata?.id, isCanvasActive) { mutableStateOf(true) }
@@ -2742,14 +2720,9 @@ fun BottomSheetPlayer(
                                                 interactionSource = remember { MutableInteractionSource() },
                                                 indication = null,
                                                 onClick = {
-                                                    if (useNewPlayerDesign) {
-                                                        if (lyricsSheetState.isExpanded) lyricsSheetState.collapseSoft()
-                                                        else lyricsSheetState.expandSoft()
-                                                    } else {
-                                                        val next = !showInlineLyrics
-                                                        showInlineLyrics = next
-                                                        if (next) showInlineQueue = false
-                                                    }
+                                                    val next = !showInlineLyrics
+                                                    showInlineLyrics = next
+                                                    if (next) showInlineQueue = false
                                                 }
                                             )
                                     ) {
@@ -3075,14 +3048,9 @@ fun BottomSheetPlayer(
                                             interactionSource = remember { MutableInteractionSource() },
                                             indication = null,
                                             onClick = {
-                                                if (useNewPlayerDesign) {
-                                                    if (lyricsSheetState.isExpanded) lyricsSheetState.collapseSoft()
-                                                    else lyricsSheetState.expandSoft()
-                                                } else {
-                                                    val next = !showInlineLyrics
-                                                    showInlineLyrics = next
-                                                    if (next) showInlineQueue = false
-                                                }
+                                                val next = !showInlineLyrics
+                                                showInlineLyrics = next
+                                                if (next) showInlineQueue = false
                                             }
                                         )
                                 ) {
@@ -3956,18 +3924,6 @@ fun BottomSheetPlayer(
             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
             exit = shrinkVertically(shrinkTowards = Alignment.Top) + slideOutVertically(targetOffsetY = { it }) + fadeOut()
         ) {
-            if (useNewPlayerDesign) {
-                LyricsBottomSheet(
-                    state = lyricsSheetState,
-                    mediaMetadata = mediaMetadata,
-                    positionProvider = { sliderPosition ?: effectivePosition },
-                    backgroundColor = if (useBlackBackground) Color.Black else MaterialTheme.colorScheme.surface,
-                    contentColor = onBackgroundColor,
-                    modifier = Modifier
-                        .graphicsLayer { alpha = canvasControlsAlpha },
-                )
-            }
-
             Queue(
                 state = queueSheetState,
                 playerBottomSheetState = state,
