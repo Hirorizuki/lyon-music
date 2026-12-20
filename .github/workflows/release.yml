@@ -135,6 +135,19 @@ jobs:
           keyPassword: ${{ secrets.KEY_PASSWORD }}
           buildToolsVersion: 35.0.0
 
+      # DEBUG SEMENTARA
+
+       - name: Debug keystore secrets
+        env:
+          KEYSTORE: ${{ secrets.KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          echo "KEYSTORE length: $(printf '%s' "$KEYSTORE" | wc -c)"
+          printf '%s' "$KEYSTORE" | base64 -d > /tmp/k.p12
+          echo "decoded size: $(wc -c < /tmp/k.p12)"
+          keytool -list -keystore /tmp/k.p12 -storetype PKCS12 -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS"
+
       - name: Stage Artifact
         run: |
           mkdir -p staged_artifact
